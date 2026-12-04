@@ -1,1 +1,98 @@
-
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SP2 Music</title>
+<style>
+body{background:#0b1220;color:white;font-family:Arial;padding:20px}
+h1{color:#00d9ff;text-align:center}
+p{text-align:center;color:#b9c8da}
+button,select,input,textarea{box-sizing:border-box;width:100%;padding:15px;margin:6px 0;border:1px solid #28445c;border-radius:12px;background:#16283b;color:white;font-size:16px}
+button{cursor:pointer}
+.primary{background:#007ba8}
+audio{width:100%;margin-top:12px}
+#status{color:#00d9ff}
+</style>
+</head>
+<body>
+<h1>SP2 MUSIC</h1>
+<p>Sua voz. Sua música. Seu mundo.</p>
+<select id="modo">
+<option>Descrever</option>
+<option>Letra</option>
+<option>Cantar</option>
+<option>Melodia</option>
+<option>Estender</option>
+</select>
+<textarea id="letra" rows="5" placeholder="Escreva sua ideia ou letra"></textarea>
+<select id="ritmo">
+<option>Arrocha</option>
+<option>Forró</option>
+<option>Piseiro</option>
+<option>Brega</option>
+<option>Seresta</option>
+<option>Sertanejo</option>
+<option>Pop</option>
+</select>
+<button class="primary" onclick="gravar()">Gravar minha voz</button>
+<button onclick="parar()">Parar gravação</button>
+<input type="file" accept="audio/*" onchange="importar(this)">
+<audio id="player" controls></audio>
+<button onclick="baixar()">Salvar áudio</button>
+<button onclick="salvar()">Salvar composição</button>
+<p id="status">Pronto para testar</p>
+<script>
+let rec,stream,partes=[],arquivo,url;
+const el=id=>document.getElementById(id);
+function carregar(blob){
+arquivo=blob;
+if(url)URL.revokeObjectURL(url);
+url=URL.createObjectURL(blob);
+el('player').src=url;
+}
+async function gravar(){
+if(rec&&rec.state==='recording')return;
+try{
+stream=await navigator.mediaDevices.getUserMedia({audio:true});
+rec=new MediaRecorder(stream);
+partes=[];
+rec.ondataavailable=e=>{if(e.data.size)partes.push(e.data)};
+rec.onstop=()=>{
+carregar(new Blob(partes,{type:rec.mimeType}));
+stream.getTracks().forEach(t=>t.stop());
+el('status').textContent='Gravação pronta para ouvir';
+};
+rec.start();
+el('status').textContent='Gravando sua voz...';
+}catch(e){
+if(stream)stream.getTracks().forEach(t=>t.stop());
+el('status').textContent='Microfone indisponível: '+e.message;
+}
+}
+function parar(){
+if(rec&&rec.state==='recording')rec.stop();
+}
+function importar(input){
+if(input.files[0]){
+carregar(input.files[0]);
+el('status').textContent='Áudio importado';
+}
+}
+function baixar(){
+if(!arquivo){alert('Grave ou importe um áudio primeiro');return}
+const a=document.createElement('a');
+a.href=url;
+a.download=arquivo.name||('SP2-voz.'+(arquivo.type.includes('mp4')?'m4a':arquivo.type.includes('ogg')?'ogg':'webm'));
+a.click();
+}
+function salvar(){
+try{
+localStorage.setItem('sp2-letra',el('letra').value);
+el('status').textContent='Composição salva neste navegador';
+}catch(e){el('status').textContent='Não foi possível salvar';}
+}
+try{el('letra').value=localStorage.getItem('sp2-letra')||''}catch(e){}
+</script>
+</body>
+</html>
